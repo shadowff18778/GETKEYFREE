@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Générateur de Clé</title>
+    <!-- Inclure le CDN de Tailwind CSS pour le style -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inclure la police Inter -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
+    <!-- Inclure la librairie Tone.js pour la génération de sons -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.5s ease-in-out;
+            overflow: hidden;
+            cursor: pointer; /* Curseur par défaut pour les zones cliquables */
+        }
+        
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background-color: transparent;
+        }
+
+        .loader {
+            width: 80px;
+            height: 80px;
+            border-top: 8px solid #3b82f6;
+            border-right: 8px solid transparent;
+            border-radius: 50%;
+            animation: spin 1s linear infinite, color-change 2s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes color-change {
+            0% { border-top-color: #3b82f6; }
+            25% { border-top-color: #10b981; }
+            50% { border-top-color: #ef4444; }
+            75% { border-top-color: #f59e0b; }
+            100% { border-top-color: #3b82f6; }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 10px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 9999px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            width: 0;
+            background: linear-gradient(90deg, #3b82f6, #60a5fa);
+            transition: width 0.5s ease-in-out;
+            border-radius: 9999px;
+            animation: pulse-glow 2s infinite alternate;
+        }
+
+        @keyframes pulse-glow {
+            0% { box-shadow: 0 0 5px #3b82f6, 0 0 10px #3b82f6; }
+            100% { box-shadow: 0 0 10px #3b82f6, 0 0 20px #3b82f6; }
+        }
+        
+        .fade-in {
+            animation: fadeIn 0.8s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .glass-container {
+            backdrop-filter: blur(15px);
+            background-color: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .pulse-button {
+            animation: pulse-effect 2s infinite;
+        }
+
+        @keyframes pulse-effect {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .shadow-strem-btn {
+            background-color: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease-in-out;
+        }
+        .shadow-strem-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .redirect-animation {
+            animation: redirect-pulse 3s forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes redirect-pulse {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+            100% { transform: scale(0.8); opacity: 0; }
+        }
+
+        .terminal-text {
+            font-family: 'Courier New', Courier, monospace;
+            color: #10b981;
+            white-space: pre-wrap;
+        }
+        
+        .cursor-blink::after {
+            content: '_';
+            animation: blink-caret 1s infinite;
+        }
+
+        @keyframes blink-caret {
+            from, to { opacity: 0; }
+            50% { opacity: 1; }
+        }
+        
+        .scratch-container {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* La hauteur est fixe, la largeur est flexible */
+            height: 50px; 
+            padding: 1rem 1.5rem;
+        }
+        
+        .canvas-wrapper {
+            position: relative;
+            display: inline-block;
+        }
+
+        #reveal-canvas, #scratch-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            border-radius: 0.5rem;
+        }
+        
+        #scratch-canvas {
+            cursor: pointer;
+            touch-action: none;
+        }
+        
+        .copy-success-animation {
+            animation: copySuccess 1.5s ease-out forwards;
+        }
+
+        @keyframes copySuccess {
+            0% { transform: scale(1); background-color: #2563eb; }
+            30% { transform: scale(1.1); background-color: #10b981; box-shadow: 0 0 20px rgba(16, 185, 129, 0.8); }
+            70% { transform: scale(1.05); background-color: #10b981; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+            100% { transform: scale(1); background-color: #10b981; box-shadow: none; }
+        }
+        
+        #copy-button {
+            transition: all 0.3s ease-in-out;
+            background: linear-gradient(to right, #2563eb, #3b82f6);
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+        }
+        
+        #copy-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 6px 20px rgba(59, 130, 246, 0.6);
+            background: linear-gradient(to right, #3b82f6, #60a5fa);
+        }
+
+        .key-container-pulse {
+            animation: keyContainerFlash 0.5s ease-out;
+        }
+        @keyframes keyContainerFlash {
+            0% { background-color: rgba(16, 185, 129, 0); }
+            50% { background-color: rgba(16, 185, 129, 0.2); }
+            100% { background-color: rgba(16, 185, 129, 0); }
+        }
+
+        .step-transition {
+            transition: opacity 0.5s ease-in-out;
+        }
+        
+        /* Styles pour le nouvel effet de clic */
+        .click-effect {
+            position: absolute;
+            background-color: transparent;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: click-animation 0.8s forwards;
+            z-index: 100;
+        }
+        
+        @keyframes click-animation {
+            0% {
+                transform: scale(0);
+                opacity: 1;
+                box-shadow: 0 0 10px 5px rgba(59, 130, 246, 0.8);
+            }
+            50% {
+                transform: scale(1.5);
+                opacity: 0.8;
+                box-shadow: 0 0 20px 10px rgba(96, 165, 250, 0.6);
+            }
+            100% {
+                transform: scale(2.5);
+                opacity: 0;
+                box-shadow: 0 0 30px 15px rgba(255, 255, 255, 0);
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-gray-800 to-gray-900">
+
+    <!-- Canvas pour l'animation des particules -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- Conteneur principal de l'application -->
+    <div id="app-container" class="glass-container p-8 rounded-2xl shadow-2xl text-center w-full max-w-sm fade-in transition-all duration-500 ease-in-out mb-8">
+        
+        <!-- Étape 0 : Chargement initial amélioré -->
+        <div id="step0" class="step step-transition">
+            <h1 class="text-3xl font-bold mb-4">Initialisation du système...</h1>
+            <p class="text-gray-400 mb-6">Analyse de la compatibilité et du matériel.</p>
+            <!-- Conteneur pour le texte du terminal qui ne fait pas défiler la page -->
+            <div class="bg-gray-800 p-4 rounded-lg text-left terminal-text max-h-40 overflow-y-auto">
+                <span id="terminal-output" class="cursor-blink"></span>
+            </div>
+        </div>
+
+        <!-- Étape 1 : Compte à rebours initial -->
+        <div id="step1" class="step step-transition hidden">
+            <h1 class="text-3xl font-bold mb-4">Préparation de la clé...</h1>
+            <p class="text-lg">Veuillez patienter <span id="countdown1" class="font-bold text-yellow-300">5</span> secondes.</p>
+        </div>
+
+        <!-- Étape 2 : Clic sur la publicité -->
+        <div id="step2" class="step step-transition hidden">
+            <h1 class="text-2xl font-bold mb-4">Étape 2 : Valider votre accès</h1>
+            <p class="mb-6">Cliquez sur le bouton ci-dessous pour valider votre demande.</p>
+            <button id="ad-button" class="w-full py-4 px-6 bg-gradient-to-r from-red-500 to-orange-500 hover:from-red-600 hover:to-orange-600 rounded-lg shadow-lg font-bold text-white transition-all duration-300 ease-in-out transform hover:scale-105 pulse-button">
+                Cliquez pour continuer
+            </button>
+        </div>
+
+        <!-- Étape 3 : Chargement et génération -->
+        <div id="step3" class="step step-transition hidden">
+            <div class="loader mx-auto mb-6"></div>
+            <h1 class="text-2xl font-bold mb-4"><span id="loading-text">Génération de la clé...</span></h1>
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+            <p class="text-gray-400 text-sm mt-4">Veuillez patienter pendant la génération. Cela peut prendre quelques instants.</p>
+        </div>
+
+        <!-- Étape 4 : Clé générée et à gratter -->
+        <div id="step4" class="step step-transition hidden">
+            <h1 class="text-2xl font-bold mb-2">Félicitations !</h1>
+            <p class="mb-4">Votre clé d'accès a été générée. Grattez pour la révéler.</p>
+            <!-- Conteneur qui s'adapte à la largeur du texte -->
+            <div id="key-container" class="scratch-container mb-4 rounded-lg shadow-inner bg-gray-800">
+                 <!-- Wrapper pour centrer les canvas -->
+                <div class="canvas-wrapper">
+                    <!-- Canvas pour le code révélé -->
+                    <canvas id="reveal-canvas" class="z-0"></canvas>
+                    <!-- Canvas à gratter par-dessus -->
+                    <canvas id="scratch-canvas" class="z-10"></canvas>
+                </div>
+            </div>
+            <!-- Bouton de copie amélioré -->
+            <button id="copy-button" class="w-full py-3 px-6 rounded-lg shadow-md font-bold text-white opacity-0 pointer-events-none">
+                Copier le code
+            </button>
+        </div>
+    </div>
+
+    <!-- Bouton SHADOW STREM discret et stylé en bas -->
+    <a href="#" id="shadow-strem-link" class="shadow-strem-btn py-3 px-8 mt-8 rounded-lg font-bold text-gray-300 text-sm hover:text-white">
+        SHADOW STREM
+    </a>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const steps = {
+                step0: document.getElementById('step0'),
+                step1: document.getElementById('step1'),
+                step2: document.getElementById('step2'),
+                step3: document.getElementById('step3'),
+                step4: document.getElementById('step4'),
+            };
+            const countdown1 = document.getElementById('countdown1');
+            const adButton = document.getElementById('ad-button');
+            const loadingText = document.getElementById('loading-text');
+            const progressBar = document.getElementById('progress-bar');
+            const copyButton = document.getElementById('copy-button');
+            const shadowStremLink = document.getElementById('shadow-strem-link');
+            const particlesCanvas = document.getElementById('particles-canvas');
+            const scratchCanvas = document.getElementById('scratch-canvas');
+            const revealCanvas = document.getElementById('reveal-canvas');
+            const scratchCtx = scratchCanvas.getContext('2d');
+            const revealCtx = revealCanvas.getContext('2d');
+            const keyContainer = document.getElementById('key-container');
+            const canvasWrapper = document.querySelector('.canvas-wrapper');
+            const ctx = particlesCanvas.getContext('2d');
+            let particles = [];
+            const terminalOutput = document.getElementById('terminal-output');
+            
+            // État de grattage
+            let isScratching = false;
+            let lastPos = null;
+            let generatedKey = '';
+            let audioContextInitialized = false;
+
+            // --- Logique pour bloquer le clic droit et les outils de développement ---
+            document.addEventListener('contextmenu', e => e.preventDefault());
+            window.addEventListener('keydown', e => {
+                // Bloquer F12
+                if (e.key === 'F12') { e.preventDefault(); }
+                // Bloquer Ctrl+Shift+I, J, C
+                if (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) { e.preventDefault(); }
+                // Bloquer Ctrl+U pour voir la source de la page
+                if (e.ctrlKey && e.key.toUpperCase() === 'U') { e.preventDefault(); }
+            });
+
+            // Synthétiseur pour le son de victoire
+            const synth = new Tone.PolySynth().toDestination();
+            const victorySound = () => {
+                // Initialiser l'AudioContext sur la première interaction utilisateur
+                if (!audioContextInitialized) {
+                    Tone.start();
+                    audioContextInitialized = true;
+                }
+                const now = Tone.now();
+                // Jouer une mélodie de victoire
+                synth.triggerAttackRelease("C5", "8n", now);
+                synth.triggerAttackRelease("E5", "8n", now + 0.1);
+                synth.triggerAttackRelease("G5", "8n", now + 0.2);
+                synth.triggerAttackRelease("C6", "4n", now + 0.3);
+            };
+
+            // Initialisation et redimensionnement du canvas des particules
+            function resizeCanvas() {
+                particlesCanvas.width = window.innerWidth;
+                particlesCanvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resizeCanvas);
+            resizeCanvas();
+
+            // Classe pour créer une particule
+            class Particle {
+                constructor() {
+                    this.x = Math.random() * particlesCanvas.width;
+                    this.y = Math.random() * particlesCanvas.height;
+                    this.size = Math.random() * 2 + 0.5;
+                    this.speedX = Math.random() * 0.5 - 0.25;
+                    this.speedY = Math.random() * 0.5 - 0.25;
+                    this.color = 'rgba(255, 255, 255, ' + (Math.random() * 0.3 + 0.1) + ')';
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    if (this.size > 0.2) this.size -= 0.01;
+                }
+                draw() {
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // Créer les particules
+            function createParticles() {
+                for (let i = 0; i < 50; i++) {
+                    particles.push(new Particle());
+                }
+            }
+
+            // Boucle d'animation des particules
+            function animateParticles() {
+                ctx.clearRect(0, 0, particlesCanvas.width, particlesCanvas.height);
+                for (let i = 0; i < particles.length; i++) {
+                    particles[i].update();
+                    particles[i].draw();
+                }
+                requestAnimationFrame(animateParticles);
+            }
+
+            // Démarrer l'animation des particules
+            createParticles();
+            animateParticles();
+            
+            // --- Logique pour le nouvel effet de clic ---
+            document.body.addEventListener('click', (e) => {
+                // Créer un nouvel élément div
+                const effectDiv = document.createElement('div');
+                effectDiv.className = 'click-effect';
+                
+                // Positionner l'effet sur le curseur
+                effectDiv.style.left = `${e.clientX}px`;
+                effectDiv.style.top = `${e.clientY}px`;
+                
+                // Ajouter au body
+                document.body.appendChild(effectDiv);
+                
+                // Supprimer l'élément après l'animation
+                setTimeout(() => {
+                    effectDiv.remove();
+                }, 800);
+            });
+
+
+            const availableKeys = [
+                '4fez4868ver894d', '4984rfdefzdozird', '14fbcheyzrikfn',
+                '4efezzdzhjf98fezf8dz', '1479erf58ez5ff89zfz', 'a1b2c3d4e5f6g7h8',
+                'z9y8x7w6v5u4t3s2', 'p1o2i3u4y5t6r7e8', 'm9n8b7v6c5x4z3l2',
+                'q1w2e3r4t5y6u7i8'
+            ];
+            
+            // Fonction pour charger et sauvegarder les clés utilisées dans localStorage
+            function getUsedKeys() {
+                try {
+                    const usedKeys = JSON.parse(localStorage.getItem('usedKeys')) || [];
+                    return usedKeys;
+                } catch (e) {
+                    console.error("Impossible de récupérer les clés du localStorage:", e);
+                    return [];
+                }
+            }
+
+            function saveUsedKey(key) {
+                let usedKeys = getUsedKeys();
+                usedKeys.push(key);
+                if (usedKeys.length >= availableKeys.length) {
+                    // Réinitialiser si toutes les clés ont été utilisées
+                    usedKeys = [];
+                    console.log("Toutes les clés ont été générées. Réinitialisation.");
+                }
+                try {
+                    localStorage.setItem('usedKeys', JSON.stringify(usedKeys));
+                } catch (e) {
+                    console.error("Impossible de sauvegarder la clé dans le localStorage:", e);
+                }
+            }
+
+            function getRandomUnusedKey() {
+                const usedKeys = getUsedKeys();
+                const unusedKeys = availableKeys.filter(key => !usedKeys.includes(key));
+                if (unusedKeys.length === 0) {
+                    // Si toutes les clés ont été utilisées, on réinitialise et on peut en choisir une
+                    localStorage.removeItem('usedKeys');
+                    return availableKeys[Math.floor(Math.random() * availableKeys.length)];
+                }
+                const randomIndex = Math.floor(Math.random() * unusedKeys.length);
+                return unusedKeys[randomIndex];
+            }
+
+            // Fonction pour passer à l'étape suivante
+            function nextStep(current, next) {
+                current.classList.add('hidden');
+                next.classList.remove('hidden');
+            }
+
+            // Fonction pour détecter l'appareil (iPhone, Samsung, Huawei, etc.)
+            function detectDevice() {
+                const userAgent = navigator.userAgent;
+                if (/iPhone/i.test(userAgent)) return 'Apple iPhone';
+                if (/iPad/i.test(userAgent)) return 'Apple iPad';
+                if (/Android/i.test(userAgent)) {
+                    if (/Samsung/i.test(userAgent)) return 'Samsung Galaxy';
+                    if (/Huawei/i.test(userAgent)) return 'Huawei';
+                    return 'Android';
+                }
+                if (/Windows Phone/i.test(userAgent)) return 'Windows Phone';
+                if (/Windows NT/i.test(userAgent)) return 'Windows PC';
+                if (/Macintosh/i.test(userAgent)) return 'Apple Mac';
+                if (/Linux/i.test(userAgent)) return 'Linux';
+                return 'Appareil inconnu';
+            }
+
+            // Étape 0 : Pré-chargement (nouveau)
+            function startInitialLoading() {
+                // Données de chargement dynamiques pour un effet "terminal"
+                const loadingInfo = [
+                    "Démarrage de la séquence d'initialisation...",
+                    `Analyse de l'appareil... OK`,
+                    `Appareil détecté: ${detectDevice()}`,
+                    `Système d'exploitation: ${navigator.userAgent.match(/\(([^)]+)\)/)[1]}`,
+                    `Navigateur: ${navigator.vendor || "Inconnu"} ${navigator.userAgent.split(') ')[1].split(' ')[0]}`,
+                    `Résolution de l'écran: ${window.innerWidth}x${window.innerHeight}`,
+                    "Vérification de la connectivité réseau... OK",
+                    "Établissement d'une connexion sécurisée...",
+                    "Connexion cryptée établie. Protocole: AES-256",
+                    "Recherche d'une clé d'accès disponible...",
+                    "Clé trouvée. Préparation pour la génération...",
+                    "Initialisation du module de grattage...",
+                    "Initialisation des effets graphiques...",
+                    "Préparation de l'interface utilisateur...",
+                    "Système prêt. Démarrage de la séquence."
+                ];
+                let currentInfoIndex = 0;
+                let output = '';
+
+                const loadingInterval = setInterval(() => {
+                    if (currentInfoIndex < loadingInfo.length) {
+                        const line = `\n> ${loadingInfo[currentInfoIndex]}`;
+                        output += line;
+                        terminalOutput.textContent = output.trim();
+                        // Faire défiler vers le bas pour toujours voir le dernier message
+                        terminalOutput.parentElement.scrollTop = terminalOutput.parentElement.scrollHeight;
+                        currentInfoIndex++;
+                    } else {
+                        clearInterval(loadingInterval);
+                        terminalOutput.classList.remove('cursor-blink');
+                        setTimeout(() => {
+                            nextStep(steps.step0, steps.step1);
+                            startCountdown();
+                        }, 500); // Petite pause avant le compte à rebours
+                    }
+                }, 400); // Ajoute une ligne toutes les 0.4 secondes pour un effet plus rapide
+            }
+
+
+            // Étape 1 : Compte à rebours
+            function startCountdown() {
+                let count = 5;
+                const interval = setInterval(() => {
+                    count--;
+                    countdown1.textContent = count;
+                    if (count <= 0) {
+                        clearInterval(interval);
+                        nextStep(steps.step1, steps.step2);
+                    }
+                }, 1000);
+            }
+
+            // Étape 2 : Clic sur le bouton
+            adButton.addEventListener('click', () => {
+                nextStep(steps.step2, steps.step3);
+                startStep3();
+            });
+
+            // Étape 3 : Barre de progression et animation de génération
+            function startStep3() {
+                let progress = 0;
+                let textIndex = 0;
+                const texts = [
+                    'Génération de la clé...',
+                    'Analyse des algorithmes...',
+                    'Chiffrement des données...',
+                    'Optimisation du code source...',
+                    'Finalisation de la clé...'
+                ];
+                
+                const progressInterval = setInterval(() => {
+                    progress += 10;
+                    progressBar.style.width = `${progress}%`;
+                    if (progress >= 100) {
+                        clearInterval(progressInterval);
+                        setTimeout(() => {
+                            nextStep(steps.step3, steps.step4);
+                            finishGeneration();
+                        }, 500);
+                    }
+                }, 1000);
+
+                const textInterval = setInterval(() => {
+                    textIndex = (textIndex + 1) % texts.length;
+                    loadingText.textContent = texts[textIndex];
+                }, 2000);
+
+                setTimeout(() => {
+                    clearInterval(textInterval);
+                }, 10500);
+            }
+            
+            // --- Logique pour le grattage et le bouton de copie ---
+            function initScratchCard() {
+                // Définir la taille du canvas en fonction du texte généré
+                const font = '24px monospace';
+                revealCtx.font = font;
+                const textMetrics = revealCtx.measureText(generatedKey);
+                
+                // Calculer la largeur nécessaire pour le texte et une marge
+                const textWidth = textMetrics.width;
+                const paddingX = 40;
+                const canvasWidth = textWidth + paddingX;
+                
+                // La hauteur est fixe et petite comme tu l'as demandé
+                const canvasHeight = 50; 
+                
+                revealCanvas.width = canvasWidth;
+                revealCanvas.height = canvasHeight;
+                scratchCanvas.width = canvasWidth;
+                scratchCanvas.height = canvasHeight;
+                
+                // Redimensionner le conteneur du canvas pour qu'il corresponde aux dimensions calculées
+                canvasWrapper.style.width = `${canvasWidth}px`;
+                canvasWrapper.style.height = `${canvasHeight}px`;
+
+                // Dessiner le code généré sur le canvas du bas
+                revealCtx.fillStyle = '#10b981';
+                revealCtx.font = font;
+                revealCtx.textAlign = 'center';
+                revealCtx.textBaseline = 'middle';
+                revealCtx.fillText(generatedKey, revealCanvas.width / 2, revealCanvas.height / 2);
+
+                // Dessiner la couche à gratter sur le canvas du haut
+                const gradient = scratchCtx.createLinearGradient(0, 0, scratchCanvas.width, scratchCanvas.height);
+                gradient.addColorStop(0, '#a0a0a0');
+                gradient.addColorStop(0.5, '#c0c0c0');
+                gradient.addColorStop(1, '#a0a0a0');
+                scratchCtx.fillStyle = gradient;
+                scratchCtx.fillRect(0, 0, scratchCanvas.width, scratchCanvas.height);
+                
+                scratchCtx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+                for (let i = 0; i < 500; i++) {
+                    const x = Math.random() * scratchCanvas.width;
+                    const y = Math.random() * scratchCanvas.height;
+                    const size = Math.random() * 2 + 1;
+                    scratchCtx.beginPath();
+                    scratchCtx.arc(x, y, size, 0, Math.PI * 2);
+                    scratchCtx.fill();
+                }
+                
+                scratchCtx.globalCompositeOperation = 'destination-out';
+            }
+            
+            function scratch(x, y) {
+                if (!audioContextInitialized) {
+                    Tone.start();
+                    audioContextInitialized = true;
+                }
+                
+                if (lastPos) {
+                    scratchCtx.beginPath();
+                    scratchCtx.moveTo(lastPos.x, lastPos.y);
+                    scratchCtx.lineTo(x, y);
+                    scratchCtx.lineWidth = 35;
+                    scratchCtx.lineCap = 'round';
+                    scratchCtx.strokeStyle = 'rgba(255, 255, 255, 1)';
+                    scratchCtx.stroke();
+                }
+                lastPos = {x, y};
+            }
+
+            function getMousePos(canvas, event) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: event.clientX - rect.left,
+                    y: event.clientY - rect.top
+                };
+            }
+            
+            function getTouchPos(canvas, event) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: event.touches[0].clientX - rect.left,
+                    y: event.touches[0].clientY - rect.top
+                };
+            }
+            
+            function checkReveal() {
+                const totalPixels = scratchCanvas.width * scratchCanvas.height;
+                const imageData = scratchCtx.getImageData(0, 0, scratchCanvas.width, scratchCanvas.height);
+                let transparentPixels = 0;
+                
+                // Optimisation: ne vérifier qu'une portion des pixels pour améliorer la performance
+                const step = 4; // Vérifier 1 pixel sur 4
+                for (let i = 0; i < imageData.data.length; i += 4 * step) {
+                    if (imageData.data[i + 3] === 0) {
+                        transparentPixels += step;
+                    }
+                }
+                
+                const percentage = (transparentPixels / totalPixels) * 100;
+                if (percentage > 75) { // Mise à jour de 65% à 75%
+                    isScratching = false;
+                    scratchCanvas.style.display = 'none';
+                    victorySound();
+                    copyButton.classList.remove('opacity-0', 'pointer-events-none');
+                }
+            }
+
+            scratchCanvas.addEventListener('mousedown', (e) => {
+                isScratching = true;
+                lastPos = getMousePos(scratchCanvas, e);
+            });
+            scratchCanvas.addEventListener('mousemove', (e) => {
+                if (!isScratching) return;
+                scratch(getMousePos(scratchCanvas, e).x, getMousePos(scratchCanvas, e).y);
+                checkReveal();
+            });
+            scratchCanvas.addEventListener('mouseup', () => {
+                isScratching = false;
+                lastPos = null;
+            });
+            scratchCanvas.addEventListener('mouseleave', () => {
+                isScratching = false;
+                lastPos = null;
+            });
+            
+            scratchCanvas.addEventListener('touchstart', (e) => {
+                e.preventDefault();
+                isScratching = true;
+                lastPos = getTouchPos(scratchCanvas, e);
+            });
+            scratchCanvas.addEventListener('touchmove', (e) => {
+                e.preventDefault();
+                if (!isScratching) return;
+                scratch(getTouchPos(scratchCanvas, e).x, getTouchPos(scratchCanvas, e).y);
+                checkReveal();
+            });
+            scratchCanvas.addEventListener('touchend', () => {
+                isScratching = false;
+                lastPos = null;
+            });
+
+            function finishGeneration() {
+                generatedKey = getRandomUnusedKey();
+                saveUsedKey(generatedKey);
+                initScratchCard();
+            }
+
+            copyButton.addEventListener('click', () => {
+                const textToCopy = generatedKey;
+                const tempTextarea = document.createElement('textarea');
+                tempTextarea.value = textToCopy;
+                document.body.appendChild(tempTextarea);
+                tempTextarea.select();
+                try {
+                    document.execCommand('copy');
+                    
+                    copyButton.textContent = "Copié !";
+                    copyButton.classList.add('copy-success-animation');
+                    keyContainer.classList.add('key-container-pulse');
+                    
+                    setTimeout(() => {
+                        copyButton.classList.remove('copy-success-animation');
+                        keyContainer.classList.remove('key-container-pulse');
+                        copyButton.textContent = "Copier le code";
+                    }, 1500);
+                    
+                } catch (err) {
+                    console.error('Échec de la copie du texte : ', err);
+                }
+                document.body.removeChild(tempTextarea);
+            });
+            
+            shadowStremLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                shadowStremLink.classList.add('redirect-animation');
+                setTimeout(() => {
+                    window.location.href = 'https://www.google.com'; 
+                }, 3000);
+            });
+
+            startInitialLoading();
+        });
+    </script>
+</body>
+</html>
